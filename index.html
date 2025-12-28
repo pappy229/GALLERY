@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Image Gallery</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 50%, #0a0a1a 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .subtitle {
+            color: #b8b8d1;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+            animation: fadeIn 1s ease;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 500px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 15px 20px 15px 50px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 12px 30px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            text-transform: capitalize;
+        }
+
+        .filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .layout-toggle {
+            padding: 12px 20px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .layout-toggle:hover {
+            transform: scale(1.05);
+            border-color: #667eea;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            animation: fadeInUp 1s ease;
+        }
+
+        .gallery.masonry {
+            columns: 4;
+            column-gap: 25px;
+        }
+
+        @media (max-width: 1200px) {
+            .gallery.masonry { columns: 3; }
+        }
+
+        @media (max-width: 900px) {
+            .gallery.masonry { columns: 2; }
+            .gallery { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+        }
+
+        @media (max-width: 600px) {
+            .gallery.masonry { columns: 1; }
+            .gallery { grid-template-columns: 1fr; }
+            h1 { font-size: 2.5rem; }
+        }
+
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            break-inside: avoid;
+            margin-bottom: 25px;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.4);
+            border-color: rgba(102, 126, 234, 0.5);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.6s ease;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.15);
+        }
+
+        .gallery-item-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.3) 50%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 25px;
+        }
+
+        .gallery-item:hover .gallery-item-overlay {
+            opacity: 1;
+        }
+
+        .gallery-item-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            transform: translateY(20px);
+            transition: transform 0.4s ease 0.1s;
+        }
+
+        .gallery-item:hover .gallery-item-title {
+            transform: translateY(0);
+        }
+
+        .gallery-item-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            transform: translateY(20px);
+            transition: transform 0.4s ease 0.2s;
+        }
+
+        .gallery-item:hover .gallery-item-tags {
+            transform: translateY(0);
+        }
+
+        .tag {
+            padding: 5px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .favorite-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: none;
+            cursor: pointer;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.3s ease;
+            font-size: 1.3rem;
+            z-index: 2;
+        }
+
+        .gallery-item:hover .favorite-btn {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .favorite-btn:hover {
+            transform: scale(1.1);
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .favorite-btn.favorited {
+            opacity: 1;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.97);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+            backdrop-filter: blur(20px);
+        }
+
+        .lightbox.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lightbox-content {
+            max-width: 90vw;
+            max-height: 85vh;
+            position: relative;
+            animation: zoomIn 0.4s ease;
+        }
+
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 75vh;
+            object-fit: contain;
+            border-radius: 15px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+        }
+
+        .lightbox-info {
+            text-align: center;
+            margin-top: 25px;
+            max-width: 800px;
+        }
+
+        .lightbox-title {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .lightbox-tags {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .lightbox-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .lightbox-btn {
+            padding: 12px 25px;
+            border: 2px solid rgba(102, 126, 234, 0.4);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .lightbox-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .lightbox-close,
+        .lightbox-nav {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 55px;
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.5rem;
+            color: #fff;
+        }
+
+        .lightbox-close {
+            top: 25px;
+            right: 25px;
+        }
+
+        .lightbox-nav.prev {
+            left: 25px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .lightbox-nav.next {
+            right: 25px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .lightbox-close:hover {
+            transform: scale(1.1);
+        }
+        
+        .lightbox-nav.prev:hover,
+        .lightbox-nav.next:hover {
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .keyboard-hints {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            color: #b8b8d1;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .loader {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(102, 126, 234, 0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes spin {
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Premium Gallery</h1>
+            <p class="subtitle">Explore stunning visual experiences</p>
+        </header>
+
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search images by title or tags...">
+            </div>
+            <button class="layout-toggle" onclick="toggleLayout()">⚡ Toggle Layout</button>
+        </div>
+
+        <div class="filter-buttons" id="filterButtons">
+            <button class="filter-btn active" data-category="all">All</button>
+            <button class="filter-btn" data-category="nature">Nature</button>
+            <button class="filter-btn" data-category="urban">Urban</button>
+        </div>
+
+        <div class="gallery" id="gallery"></div>
+    </div>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <div class="lightbox-close" onclick="closeLightbox()">✕</div>
+        <div class="lightbox-nav prev" onclick="navigateImage(-1)">‹</div>
+        <div class="lightbox-nav next" onclick="navigateImage(1)">›</div>
+        
+        <div class="lightbox-content">
+            <div class="loader" id="loader"></div>
+            <img id="lightboxImg" alt="Lightbox Image">
+            <div class="lightbox-info">
+                <h2 class="lightbox-title" id="lightboxTitle"></h2>
+                <div class="lightbox-tags" id="lightboxTags"></div>
+                <div class="lightbox-actions">
+                    <button class="lightbox-btn" onclick="toggleLightboxFavorite()">❤️ Favorite</button>
+                    <button class="lightbox-btn">🔗 Share</button>
+                    <button class="lightbox-btn">⬇️ Download</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="keyboard-hints">← → Navigate  •  ESC Close</div>
+    </div>
+
+    <script>
+        const images = [
+            { id: 1, url: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&h=800&fit=crop', title: 'Mountain Vista', category: 'nature', tags: ['mountains', 'landscape'] },
+            { id: 2, url: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200&h=800&fit=crop', title: 'Forest Path', category: 'nature', tags: ['forest', 'trees'] },
+            { id: 3, url: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=1200&h=800&fit=crop', title: 'Sunset Lake', category: 'nature', tags: ['sunset', 'water'] },
+            { id: 4, url: 'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=1200&h=800&fit=crop', title: 'City Lights', category: 'urban', tags: ['city', 'night'] },
+            { id: 5, url: 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1200&h=800&fit=crop', title: 'Urban Architecture', category: 'urban', tags: ['buildings', 'modern'] },
+            { id: 6, url: 'https://images.unsplash.com/photo-1514924013411-cbf25faa35bb?w=1200&h=800&fit=crop', title: 'Ocean Waves', category: 'nature', tags: ['ocean', 'waves'] },
+            { id: 7, url: 'https://images.unsplash.com/photo-1511593358241-7eea1f3c84e5?w=1200&h=800&fit=crop', title: 'Desert Dunes', category: 'nature', tags: ['desert', 'sand'] },
+            { id: 8, url: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1200&h=800&fit=crop', title: 'City Skyline', category: 'urban', tags: ['skyline', 'sunset'] },
+            { id: 9, url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&h=800&fit=crop', title: 'Rolling Hills', category: 'nature', tags: ['hills', 'green'] },
+            { id: 10, url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&h=800&fit=crop', title: 'Aurora Borealis', category: 'nature', tags: ['aurora', 'night'] },
+            { id: 11, url: 'https://images.unsplash.com/photo-1444723121867-7a241cacace9?w=1200&h=800&fit=crop', title: 'Street Scene', category: 'urban', tags: ['street', 'city'] },
+            { id: 12, url: 'https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?w=1200&h=800&fit=crop', title: 'Snowy Peaks', category: 'nature', tags: ['snow', 'mountains'] },
+        ];
+
+        let favorites = [];
+        let currentCategory = 'all';
+        let currentSearch = '';
+        let currentImageIndex = 0;
+        let filteredImages = [...images];
+
+        function renderGallery() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = '';
+
+            filteredImages = images.filter(img => {
+                const matchesCategory = currentCategory === 'all' || img.category === currentCategory;
+                const matchesSearch = img.title.toLowerCase().includes(currentSearch.toLowerCase()) ||
+                                    img.tags.some(tag => tag.toLowerCase().includes(currentSearch.toLowerCase()));
+                return matchesCategory && matchesSearch;
+            });
+
+            filteredImages.forEach((img, index) => {
+                const item = document.createElement('div');
+                item.className = 'gallery-item';
+                item.innerHTML = `
+                    <img src="${img.url}" alt="${img.title}">
+                    <button class="favorite-btn ${favorites.includes(img.id) ? 'favorited' : ''}" onclick="toggleFavorite(${img.id}, event)">
+                        ${favorites.includes(img.id) ? '❤️' : '🤍'}
+                    </button>
+                    <div class="gallery-item-overlay">
+                        <div class="gallery-item-title">${img.title}</div>
+                        <div class="gallery-item-tags">
+                            ${img.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+                item.onclick = (e) => {
+                    if (!e.target.classList.contains('favorite-btn')) {
+                        openLightbox(index);
+                    }
+                };
+                gallery.appendChild(item);
+            });
+        }
+
+        function toggleFavorite(id, event) {
+            event.stopPropagation();
+            if (favorites.includes(id)) {
+                favorites = favorites.filter(fav => fav !== id);
+            } else {
+                favorites.push(id);
+            }
+            renderGallery();
+        }
+
+        function toggleLightboxFavorite() {
+            const currentImage = filteredImages[currentImageIndex];
+            if (favorites.includes(currentImage.id)) {
+                favorites = favorites.filter(fav => fav !== currentImage.id);
+            } else {
+                favorites.push(currentImage.id);
+            }
+            renderGallery();
+        }
+
+        function openLightbox(index) {
+            currentImageIndex = index;
+            const img = filteredImages[index];
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightboxImg');
+            const loader = document.getElementById('loader');
+            
+            loader.style.display = 'block';
+            lightboxImg.style.opacity = '0';
+            
+            lightboxImg.onload = () => {
+                loader.style.display = 'none';
+                lightboxImg.style.opacity = '1';
+            };
+            
+            lightboxImg.src = img.url;
+            document.getElementById('lightboxTitle').textContent = img.title;
+            document.getElementById('lightboxTags').innerHTML = 
+                img.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
+            
+            lightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function navigateImage(direction) {
+            currentImageIndex = (currentImageIndex + direction + filteredImages.length) % filteredImages.length;
+            openLightbox(currentImageIndex);
+        }
+
+        function toggleLayout() {
+            document.getElementById('gallery').classList.toggle('masonry');
+        }
+
+        // Event Listeners
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            currentSearch = e.target.value;
+            renderGallery();
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentCategory = e.target.dataset.category;
+                renderGallery();
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!document.getElementById('lightbox').classList.contains('active')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') navigateImage(-1);
+            if (e.key === 'ArrowRight') navigateImage(1);
+        });
+
+        document.getElementById('lightbox').addEventListener('click', (e) => {
+            if (e.target.id === 'lightbox') closeLightbox();
+        });
+
+        // Initial render
+        renderGallery();
+    </script>
+</body>
+</html>
